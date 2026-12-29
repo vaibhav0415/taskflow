@@ -11,7 +11,7 @@ function Bars({ title, rows }) {
         <div key={row.label} className="mb-1 flex items-center gap-2 text-xs">
           <span className="w-24 capitalize text-slate-500">{row.label}</span>
           <div className="h-3 flex-1 rounded bg-slate-100">
-            <div className="h-3 rounded bg-indigo-500" style={{ width: `${(row.value / max) * 100}%` }} />
+            <div className="h-3 rounded bg-brand-500" style={{ width: `${(row.value / max) * 100}%` }} />
           </div>
           <span className="w-6 text-right">{row.value}</span>
         </div>

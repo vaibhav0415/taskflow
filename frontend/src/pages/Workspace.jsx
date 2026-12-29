@@ -126,7 +126,7 @@ export default function Workspace() {
     <div className="flex min-h-screen flex-col md:flex-row">
       <aside className="flex shrink-0 flex-col gap-1 bg-slate-900 p-4 text-slate-300 md:sticky md:top-0 md:h-screen md:w-60">
         <div className="mb-5 flex items-center gap-2">
-          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-600 font-bold text-white">T</span>
+          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand-600 font-bold text-white">T</span>
           <h1 className="text-lg font-bold text-white">TaskFlow</h1>
         </div>
         <p className="px-2 text-xs font-semibold uppercase tracking-wider text-slate-500">Projects</p>
@@ -148,7 +148,7 @@ export default function Workspace() {
           + New project
         </button>
         <div className="mt-auto flex items-center gap-2 border-t border-slate-800 pt-3 text-sm">
-          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-indigo-600 font-semibold uppercase text-white">
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-600 font-semibold uppercase text-white">
             {user.username[0]}
           </span>
           <span className="min-w-0 flex-1 truncate text-white">{user.username}</span>

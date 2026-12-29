@@ -10,13 +10,13 @@ export default function TaskCard({ task, members, onOpen, draggable }) {
       draggable={draggable}
       onDragStart={(e) => e.dataTransfer.setData("text/plain", task._id)}
       onClick={() => onOpen(task._id)}
-      className="w-full rounded-lg border border-slate-200 bg-white p-3 text-left shadow-sm hover:border-indigo-400"
+      className="w-full rounded-lg border border-slate-200 bg-white p-3 text-left shadow-sm hover:border-brand-400"
     >
       <p className="text-sm font-medium">{task.title}</p>
       <div className="mt-2 flex flex-wrap items-center gap-1 text-xs">
         <span className={`rounded px-1.5 py-0.5 ${PRIORITY_STYLE[task.priority]}`}>{task.priority}</span>
         {task.labels.map((label) => (
-          <span key={label} className="rounded bg-indigo-50 px-1.5 py-0.5 text-indigo-700">
+          <span key={label} className="rounded bg-brand-50 px-1.5 py-0.5 text-brand-700">
             {label}
           </span>
         ))}
@@ -33,7 +33,7 @@ export default function TaskCard({ task, members, onOpen, draggable }) {
         {assignee && (
           <span
             title={assignee.username}
-            className="ml-auto flex h-6 w-6 items-center justify-center rounded-full bg-indigo-600 font-semibold uppercase text-white"
+            className="ml-auto flex h-6 w-6 items-center justify-center rounded-full bg-brand-600 font-semibold uppercase text-white"
           >
             {assignee.username[0]}
           </span>

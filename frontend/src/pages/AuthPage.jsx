@@ -40,7 +40,7 @@ export default function AuthPage({ mode }) {
     <main className="flex min-h-screen items-center justify-center p-4">
       <form onSubmit={submit} className="w-full max-w-sm space-y-4 rounded-2xl bg-white p-8 shadow">
         <div>
-          <h1 className="text-2xl font-bold text-indigo-600">TaskFlow</h1>
+          <h1 className="text-2xl font-bold text-brand-600">TaskFlow</h1>
           <p className="text-sm text-slate-500">{signup ? "Create your account" : "Welcome back"}</p>
         </div>
         {signup && input("username", "text", "Name", { minLength: 3 })}
@@ -51,7 +51,7 @@ export default function AuthPage({ mode }) {
         </button>
         <p className="text-center text-sm text-slate-500">
           {signup ? "Already have an account? " : "New here? "}
-          <Link className="text-indigo-600 hover:underline" to={signup ? "/login" : "/signup"}>
+          <Link className="text-brand-600 hover:underline" to={signup ? "/login" : "/signup"}>
             {signup ? "Log in" : "Sign up"}
           </Link>
         </p>
