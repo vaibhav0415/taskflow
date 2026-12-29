@@ -9,13 +9,43 @@ function Bars({ title, rows }) {
       <h2 className="mb-3 text-sm font-semibold">{title}</h2>
       {rows.map((row) => (
         <div key={row.label} className="mb-1 flex items-center gap-2 text-xs">
-          <span className="w-24 capitalize text-slate-500">{row.label}</span>
+          <span className="w-24 text-slate-500">{row.label}</span>
           <div className="h-3 flex-1 rounded bg-slate-100">
-            <div className="h-3 rounded bg-brand-500" style={{ width: `${(row.value / max) * 100}%` }} />
+            <div className={`h-3 rounded ${row.color ?? "bg-brand-500"}`} style={{ width: `${(row.value / max) * 100}%` }} />
           </div>
           <span className="w-6 text-right">{row.value}</span>
         </div>
       ))}
+    </section>
+  );
+}
+
+function DailyColumns({ days }) {
+  const max = Math.max(1, ...days.map((d) => d.count));
+  const total = days.reduce((sum, d) => sum + d.count, 0);
+  const format = (day) =>
+    new Date(day).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
+
+  return (
+    <section className="rounded-xl bg-white p-4 shadow-sm">
+      <h2 className="mb-3 flex justify-between text-sm font-semibold">
+        Completed in the last 14 days <span className="font-normal text-slate-500">{total} total</span>
+      </h2>
+      <div className="flex h-40 items-end gap-1">
+        {days.map((d) => (
+          <div key={d.day} title={`${format(d.day)}: ${d.count}`} className="flex h-full flex-1 flex-col justify-end text-center text-xs">
+            {d.count > 0 && <span>{d.count}</span>}
+            <div
+              className={`rounded-t ${d.count ? "bg-brand-500" : "bg-slate-200"}`}
+              style={{ height: d.count ? `${(d.count / max) * 80}%` : "2px" }}
+            />
+          </div>
+        ))}
+      </div>
+      <div className="mt-1 flex justify-between text-xs text-slate-500">
+        <span>{format(days[0].day)}</span>
+        <span>{format(days.at(-1).day)}</span>
+      </div>
     </section>
   );
 }
@@ -51,13 +81,10 @@ export default function Dashboard({ projectId, tasks }) {
         ))}
       </div>
       <div className="grid gap-4 md:grid-cols-2">
-        <Bars title="By status" rows={STATUSES.map((s) => ({ label: s.label, value: stats.byStatus[s.id] }))} />
-        <Bars title="By priority" rows={PRIORITIES.map((p) => ({ label: p, value: stats.byPriority[p] }))} />
+        <Bars title="By status" rows={STATUSES.map((s) => ({ label: s.label, color: s.dot, value: stats.byStatus[s.id] }))} />
+        <Bars title="By priority" rows={PRIORITIES.map((p) => ({ label: p[0].toUpperCase() + p.slice(1), value: stats.byPriority[p] }))} />
       </div>
-      <Bars
-        title="Completed in the last 14 days"
-        rows={stats.completedPerDay.map((d) => ({ label: d.day.slice(5), value: d.count }))}
-      />
+      <DailyColumns days={stats.completedPerDay} />
     </div>
   );
 }

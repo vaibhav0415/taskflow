@@ -14,7 +14,7 @@ export default function TaskCard({ task, members, onOpen, draggable }) {
     >
       <p className="text-sm font-medium">{task.title}</p>
       <div className="mt-2 flex flex-wrap items-center gap-1 text-xs">
-        <span className={`rounded px-1.5 py-0.5 ${PRIORITY_STYLE[task.priority]}`}>{task.priority}</span>
+        <span className={`rounded px-1.5 py-0.5 capitalize ${PRIORITY_STYLE[task.priority]}`}>{task.priority}</span>
         {task.labels.map((label) => (
           <span key={label} className="rounded bg-brand-50 px-1.5 py-0.5 text-brand-700">
             {label}
