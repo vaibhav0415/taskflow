@@ -101,6 +101,12 @@ test("finishing a repeating task schedules exactly one next occurrence", async (
   assert.equal(tasks.length, 2);
   const next = tasks.find((t) => t._id !== body.task._id);
   assert.equal(next.dueDate, "2026-02-28T10:00:00.000Z");
+
+  await agent.patch(`${base}/${next._id}`).send({ status: "done" });
+  const third = (await agent.get(base)).body.tasks.at(-1);
+  assert.equal(third.dueDate, "2026-03-31T10:00:00.000Z");
+  assert.equal((await agent.get(`${base}/stats?timeZone=Asia/Kolkata`)).status, 200);
+  assert.equal((await agent.get(`${base}/stats?timeZone=Nope/Zone`)).status, 400);
 });
 
 test("changing the password signs out old sessions", async () => {

@@ -56,7 +56,9 @@ export default function Dashboard({ projectId, tasks }) {
 
   useEffect(() => {
     api
-      .get(`/projects/${projectId}/tasks/stats`)
+      .get(`/projects/${projectId}/tasks/stats`, {
+        params: { timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone },
+      })
       .then(({ data }) => setStats(data.stats))
       .catch((e) => setError(errorMessage(e)));
   }, [projectId, tasks]);

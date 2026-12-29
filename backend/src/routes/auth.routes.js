@@ -1,6 +1,6 @@
 import { Router } from "express";
 import bcrypt from "bcryptjs";
-import { rateLimit } from "express-rate-limit";
+import { ipKeyGenerator, rateLimit } from "express-rate-limit";
 import { z } from "zod";
 import User from "../models/user.model.js";
 import { config } from "../config/env.js";
@@ -14,6 +14,11 @@ const limiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   limit: 30,
   skip: () => config.isTest,
+  // Behind several proxies many people can share an IP, so count per account too.
+  keyGenerator: (req) =>
+    req.user
+      ? String(req.user._id)
+      : `${ipKeyGenerator(req.ip)}:${String(req.body?.email ?? "").trim().toLowerCase()}`,
   message: { message: "Too many attempts, try again later" },
 });
 
@@ -62,8 +67,8 @@ const passwordChange = z.object({
 
 router.post(
   "/password",
-  limiter,
   authenticate,
+  limiter,
   asyncHandler(async (req, res) => {
     const { currentPassword, newPassword } = passwordChange.parse(req.body);
     const user = await User.findById(req.user._id).select("+password");

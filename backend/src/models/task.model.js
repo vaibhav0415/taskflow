@@ -17,6 +17,8 @@ const taskSchema = new mongoose.Schema(
     labels: [String],
     dueDate: { type: Date, default: null },
     repeat: { type: String, enum: REPEATS, default: "none" },
+    // Day of month a monthly repeat aims for, kept across short months.
+    repeatDay: Number,
     // Set once the next occurrence exists, so reopening a task cannot duplicate it.
     repeated: { type: Boolean, default: false },
     checklist: [{ text: { type: String, required: true }, done: { type: Boolean, default: false } }],

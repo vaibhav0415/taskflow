@@ -20,3 +20,13 @@ test("a date without time is due at end of day", () => {
   const due = new Date(parseQuickAdd("Pay rent tomorrow", now).dueDate);
   assert.deepEqual([due.getDate(), due.getHours(), due.getMinutes()], [6, 23, 59]);
 });
+
+test("ordinary words are not treated as dates", () => {
+  for (const title of ["Fix sat nav bug", "Sit in the sun", "Update 2 sec timeout"]) {
+    assert.deepEqual(parseQuickAdd(title, now), { title });
+  }
+});
+
+test("drops the preposition before a date", () => {
+  assert.equal(parseQuickAdd("Submit report by friday", now).title, "Submit report");
+});

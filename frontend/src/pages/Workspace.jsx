@@ -45,15 +45,20 @@ export default function Workspace() {
     setOpenId(null);
   }, []);
 
-  useEffect(() => {
+  // Also picks another project if the selected one is gone (deleted or access removed).
+  const loadProjects = useCallback(() => {
     api
       .get("/projects")
       .then(({ data }) => {
         setProjects(data.projects);
-        selectProject(data.projects[0]?._id ?? "");
+        if (!data.projects.some((p) => p._id === activeId.current)) {
+          selectProject(data.projects[0]?._id ?? "");
+        }
       })
       .catch(fail);
   }, [selectProject]);
+
+  useEffect(() => loadProjects(), [loadProjects]);
 
   const loadTasks = useCallback(() => {
     if (!projectId) return;
@@ -63,19 +68,23 @@ export default function Workspace() {
       .then(({ data }) => {
         if (activeId.current === projectId && version.current === startedAt) setTasks(data.tasks);
       })
-      .catch(fail);
-  }, [projectId]);
+      .catch((error) => (error.response?.status === 404 ? loadProjects() : fail(error)));
+  }, [projectId, loadProjects]);
 
   // Poll while visible (and on focus) so teammates' changes show up.
   useEffect(() => {
     loadTasks();
-    const timer = setInterval(() => document.visibilityState === "visible" && loadTasks(), 15000);
-    window.addEventListener("focus", loadTasks);
+    const refresh = () => {
+      loadProjects();
+      loadTasks();
+    };
+    const timer = setInterval(() => document.visibilityState === "visible" && refresh(), 15000);
+    window.addEventListener("focus", refresh);
     return () => {
       clearInterval(timer);
-      window.removeEventListener("focus", loadTasks);
+      window.removeEventListener("focus", refresh);
     };
-  }, [loadTasks]);
+  }, [loadTasks, loadProjects]);
 
   const createProject = async () => {
     const name = window.prompt("Project name")?.trim();
@@ -95,9 +104,10 @@ export default function Workspace() {
     if (!fields.title) return toast.error("Task needs a title");
     try {
       const { data } = await api.post(`/projects/${projectId}/tasks`, fields);
+      setQuick("");
+      if (activeId.current !== projectId) return;
       version.current += 1;
       setTasks((current) => [...current, data.task]);
-      setQuick("");
     } catch (error) {
       fail(error);
     }

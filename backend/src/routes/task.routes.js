@@ -33,7 +33,10 @@ router.get(
 );
 router.get(
   "/stats",
-  asyncHandler(async (req, res) => res.json({ stats: await tasks.getStats(req.project) }))
+  asyncHandler(async (req, res) => {
+    const timeZone = z.string().max(64).optional().parse(req.query.timeZone);
+    res.json({ stats: await tasks.getStats(req.project, timeZone) });
+  })
 );
 router.post(
   "/",

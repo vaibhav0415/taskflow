@@ -11,20 +11,21 @@ function assertAssignee(project, assignee) {
   }
 }
 
-export function nextDueDate(from, repeat) {
+export function nextDueDate(from, repeat, day = new Date(from).getUTCDate()) {
   const next = new Date(from);
   if (repeat === "daily") next.setUTCDate(next.getUTCDate() + 1);
   if (repeat === "weekly") next.setUTCDate(next.getUTCDate() + 7);
   if (repeat === "monthly") {
-    const day = next.getUTCDate();
-    next.setUTCMonth(next.getUTCMonth() + 1);
-    // 31 Jan + 1 month should be the end of February, not early March.
-    if (next.getUTCDate() !== day) next.setUTCDate(0);
+    // Day 0 of the month after next is the last day of next month.
+    const last = new Date(Date.UTC(next.getUTCFullYear(), next.getUTCMonth() + 2, 0)).getUTCDate();
+    next.setUTCMonth(next.getUTCMonth() + 1, Math.min(day, last));
   }
   return next;
 }
 
 async function scheduleNext(task, user) {
+  const from = task.dueDate ?? new Date();
+  const repeatDay = task.repeatDay ?? from.getUTCDate();
   const next = await Task.create({
     project: task.project,
     title: task.title,
@@ -33,11 +34,24 @@ async function scheduleNext(task, user) {
     assignee: task.assignee,
     labels: task.labels,
     repeat: task.repeat,
-    dueDate: nextDueDate(task.dueDate ?? new Date(), task.repeat),
+    dueDate: nextDueDate(from, task.repeat, repeatDay),
+    repeatDay,
     checklist: task.checklist.map(({ text }) => ({ text, done: false })),
     createdBy: user._id,
   });
   await log(next, user, `created this ${task.repeat} repeat`);
+}
+
+// The conditional update lets only one of two simultaneous requests win.
+async function repeatOnce(task, user) {
+  const claim = await Task.updateOne({ _id: task._id, repeated: { $ne: true } }, { repeated: true });
+  if (!claim.modifiedCount) return;
+  try {
+    await scheduleNext(task, user);
+  } catch (error) {
+    await Task.updateOne({ _id: task._id }, { repeated: false });
+    throw error;
+  }
 }
 
 // Always scoped by project, so an id from another project can never be touched.
@@ -78,10 +92,10 @@ export async function updateTask(project, user, taskId, changes) {
   }
 
   task.set(changes);
-  const repeats = task.status === "done" && task.repeat !== "none" && !task.repeated;
-  if (repeats) task.repeated = true;
+  // A new due date picks a new day of month.
+  if (changes.dueDate !== undefined) task.repeatDay = undefined;
   await task.save();
-  if (repeats) await scheduleNext(task, user);
+  if (task.status === "done" && task.repeat !== "none") await repeatOnce(task, user);
   await Promise.all(events.map((message) => log(task, user, message)));
   return task;
 }
@@ -102,17 +116,24 @@ export async function addComment(project, user, taskId, message) {
   return comment.populate("user");
 }
 
-export async function getStats(project, now = new Date()) {
+export async function getStats(project, timeZone = "UTC", now = new Date()) {
+  let formatter;
+  try {
+    formatter = new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" });
+  } catch {
+    throw new HttpError(400, "Unknown time zone");
+  }
+  const dayOf = (date) => formatter.format(date);
   const tasks = await Task.find({ project: project._id }).lean();
   const count = (keys, field) =>
     Object.fromEntries(keys.map((k) => [k, tasks.filter((t) => t[field] === k).length]));
 
   const completedPerDay = [];
   for (let daysAgo = 13; daysAgo >= 0; daysAgo--) {
-    const day = new Date(now.getTime() - daysAgo * 86400000).toISOString().slice(0, 10);
+    const day = dayOf(new Date(now.getTime() - daysAgo * 86400000));
     completedPerDay.push({
       day,
-      count: tasks.filter((t) => t.completedAt?.toISOString().slice(0, 10) === day).length,
+      count: tasks.filter((t) => t.completedAt && dayOf(t.completedAt) === day).length,
     });
   }
 

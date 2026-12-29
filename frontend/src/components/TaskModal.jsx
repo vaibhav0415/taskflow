@@ -11,7 +11,7 @@ const toLocalInput = (iso) => {
 };
 
 export default function TaskModal({ projectId, task, members, canEdit, onClose, onSave, onDelete }) {
-  const [form, setForm] = useState({
+  const [initial] = useState(() => ({
     title: task.title,
     description: task.description,
     status: task.status,
@@ -21,7 +21,8 @@ export default function TaskModal({ projectId, task, members, canEdit, onClose, 
     labels: task.labels.join(", "),
     dueDate: toLocalInput(task.dueDate),
     checklist: task.checklist.map(({ text, done }) => ({ text, done })),
-  });
+  }));
+  const [form, setForm] = useState(initial);
   const [item, setItem] = useState("");
   const [comment, setComment] = useState("");
   const [activity, setActivity] = useState([]);
@@ -38,13 +39,16 @@ export default function TaskModal({ projectId, task, members, canEdit, onClose, 
 
   const save = async (event) => {
     event.preventDefault();
-    const saved = await onSave(task._id, {
-      ...form,
-      assignee: form.assignee || null,
-      labels: form.labels.split(",").map((l) => l.trim()).filter(Boolean),
-      dueDate: form.dueDate ? new Date(form.dueDate).toISOString() : null,
-    });
-    if (saved) onClose();
+    const checklist = item.trim() ? [...form.checklist, { text: item.trim(), done: false }] : form.checklist;
+    const values = { ...form, checklist };
+    // Only what the user edited is sent, so a teammate's newer changes survive.
+    const changed = Object.fromEntries(
+      Object.entries(values).filter(([key, value]) => JSON.stringify(value) !== JSON.stringify(initial[key]))
+    );
+    if ("assignee" in changed) changed.assignee = changed.assignee || null;
+    if ("labels" in changed) changed.labels = changed.labels.split(",").map((l) => l.trim()).filter(Boolean);
+    if ("dueDate" in changed) changed.dueDate = changed.dueDate ? new Date(changed.dueDate).toISOString() : null;
+    if (!Object.keys(changed).length || (await onSave(task._id, changed))) onClose();
   };
 
   const addItem = () => {
@@ -127,9 +131,10 @@ export default function TaskModal({ projectId, task, members, canEdit, onClose, 
                   </button>
                 </label>
               ))}
+              <div className="mt-1 flex gap-2">
               <input
-                className="field mt-1"
-                placeholder="Add an item and press Enter"
+                className="field"
+                placeholder="Add a checklist item"
                 value={item}
                 onChange={(e) => setItem(e.target.value)}
                 onKeyDown={(e) => {
@@ -139,6 +144,8 @@ export default function TaskModal({ projectId, task, members, canEdit, onClose, 
                   }
                 }}
               />
+              <button type="button" className="btn-ghost" onClick={addItem}>Add</button>
+              </div>
             </div>
           </fieldset>
           <div className="flex gap-2">
