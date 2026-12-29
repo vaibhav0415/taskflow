@@ -26,7 +26,7 @@ Never commit this string.
 The free service sleeps when idle, so the first request after a break can take about a minute.
 
 ## 3. Point the web app at the API
-In `frontend/vercel.json`, replace `https://YOUR-BACKEND.onrender.com` with your Render URL (keep `/api/:path*` at the end). Commit and push.
+In `frontend/vercel.json`, replace the host in the `/api/:path*` destination (it points at the original author's API) with your Render URL, keeping `/api/:path*` at the end. Commit and push.
 
 ## 4. Vercel (web app)
 1. Sign up at https://vercel.com with your GitHub account. The Hobby plan is for non-commercial use.

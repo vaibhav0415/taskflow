@@ -29,7 +29,7 @@ async function signup(name) {
   assert.equal(res.status, 202, res.text);
   const verified = await agent
     .post("/api/auth/verify")
-    .send({ email: `${name}@example.com`, code: outbox.at(-1).code });
+    .send({ email: `${name}@example.com`, code: outbox.at(-1).code, token: res.body.token });
   assert.equal(verified.status, 201, verified.text);
   const projects = await agent.get("/api/projects");
   return { agent, user: verified.body.user, project: projects.body.projects[0] };
@@ -147,13 +147,42 @@ test("changing the password signs out old sessions", async () => {
 test("no account exists until the emailed code is entered, and guesses are limited", async () => {
   const email = "otp@example.com";
   const agent = request.agent(app);
-  await agent.post("/api/auth/signup").send({ username: "otp user", email, password: "password123" });
+  const started = await agent.post("/api/auth/signup").send({ username: "otp user", email, password: "password123" });
+  const { token } = started.body;
   const { code } = outbox.at(-1);
   const wrong = code === "000000" ? "111111" : "000000";
 
   assert.equal((await agent.post("/api/auth/login").send({ email, password: "password123" })).status, 401);
   for (let i = 0; i < 5; i++) {
-    assert.equal((await agent.post("/api/auth/verify").send({ email, code: wrong })).status, 400);
+    assert.equal((await agent.post("/api/auth/verify").send({ email, code: wrong, token })).status, 400);
   }
-  assert.equal((await agent.post("/api/auth/verify").send({ email, code })).status, 400);
+  assert.equal((await agent.post("/api/auth/verify").send({ email, code, token })).status, 400);
+});
+
+test("a code only works for the browser that asked, and parallel requests send one mail", async () => {
+  const email = "race@example.com";
+  const body = { username: "racer", email, password: "password123" };
+  const sentBefore = outbox.length;
+  const results = await Promise.all(Array.from({ length: 5 }, () => request(app).post("/api/auth/signup").send(body)));
+
+  assert.deepEqual(results.map((r) => r.status).sort(), [202, 429, 429, 429, 429]);
+  assert.equal(outbox.length, sentBefore + 1);
+  const { code } = outbox.at(-1);
+  const other = await request(app).post("/api/auth/verify").send({ email, code, token: "someone-else" });
+  assert.equal(other.status, 400);
+  const { token } = results.find((r) => r.status === 202).body;
+  assert.equal((await request(app).post("/api/auth/verify").send({ email, code, token })).status, 201);
+});
+
+test("a stale checklist cannot overwrite a newer one", async () => {
+  const { agent, project } = await signup("listowner");
+  const base = `/api/projects/${project._id}/tasks`;
+  const { body } = await agent.post(base).send({ title: "t", checklist: [{ text: "a", done: false }] });
+  const url = `${base}/${body.task._id}`;
+  const was = [{ text: "a", done: false }];
+
+  const first = await agent.patch(url).send({ checklist: [{ text: "a", done: true }], checklistWas: was });
+  assert.equal(first.status, 200);
+  const stale = await agent.patch(url).send({ checklist: [...was, { text: "b", done: false }], checklistWas: was });
+  assert.equal(stale.status, 409);
 });

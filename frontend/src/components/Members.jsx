@@ -46,6 +46,7 @@ export default function Members({ project, canManage, onChange }) {
   const [email, setEmail] = useState("");
   const [role, setRole] = useState("member");
   const [invites, setInvites] = useState([]);
+  const [busy, setBusy] = useState(false);
 
   const loadInvites = useCallback(() => {
     if (!canManage) return;
@@ -60,6 +61,8 @@ export default function Members({ project, canManage, onChange }) {
 
   const invite = async (event) => {
     event.preventDefault();
+    if (busy) return;
+    setBusy(true);
     const address = toEmail(email);
     try {
       await api.post(`/projects/${project._id}/members`, { email: address, role });
@@ -68,6 +71,8 @@ export default function Members({ project, canManage, onChange }) {
       loadInvites();
     } catch (error) {
       toast.error(errorMessage(error));
+    } finally {
+      setBusy(false);
     }
   };
 
@@ -99,6 +104,10 @@ export default function Members({ project, canManage, onChange }) {
               className="field min-w-48 flex-1"
               required
               autoComplete="off"
+              inputMode="email"
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
               list="email-suggestions"
               aria-label="Teammate's email"
               placeholder="Teammate's email or Gmail name"
@@ -113,7 +122,7 @@ export default function Members({ project, canManage, onChange }) {
               <option value="member">Member</option>
               <option value="admin">Admin</option>
             </select>
-            <button className="btn">Invite</button>
+            <button className="btn" disabled={busy}>Invite</button>
           </div>
           <p className="mt-1 text-xs text-slate-500">
             {email && !email.includes("@") ? `Will invite ${toEmail(email)}` : "Without @, @gmail.com is added."}

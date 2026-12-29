@@ -49,9 +49,13 @@ export async function inviteMember(project, inviter, { email, role }) {
   );
 }
 
-// Latest state of every invitation, newest first.
-export const projectInvites = (project) =>
-  Invite.find({ project: project._id }).sort({ updatedAt: -1 }).limit(100).populate("user");
+// Every pending invite (each can still be accepted) plus recent finished ones.
+export async function projectInvites(project) {
+  const find = (status) =>
+    Invite.find({ project: project._id, status }).sort({ updatedAt: -1 }).populate("user");
+  const [pending, finished] = await Promise.all([find(PENDING), find({ $nin: ["pending", null] }).limit(100)]);
+  return [...pending, ...finished];
+}
 
 export async function cancelInvite(project, inviteId) {
   const result = await Invite.updateOne(

@@ -11,15 +11,19 @@ export default function AuthPage({ mode }) {
   const [busy, setBusy] = useState(false);
   const [verifying, setVerifying] = useState(false);
   const [code, setCode] = useState("");
+  // Proves this browser started the signup; kept so Back can return to the code step.
+  const [pending, setPending] = useState(null);
 
   const submit = async (event) => {
     event.preventDefault();
     setBusy(true);
     try {
       const { data } = verifying
-        ? await api.post("/auth/verify", { email: form.email, code })
+        ? await api.post("/auth/verify", { email: pending.email, code, token: pending.token })
         : await api.post(`/auth/${mode}`, form);
       if (data.verify) {
+        setPending({ email: form.email, token: data.token });
+        setCode("");
         setVerifying(true);
         setBusy(false);
       } else {
@@ -55,7 +59,7 @@ export default function AuthPage({ mode }) {
         {verifying ? (
           <>
             <label className="block text-sm font-medium">
-              Enter the 6 digit code sent to {form.email}
+              Enter the 6 digit code sent to {pending.email}
               <input
                 className="field mt-1 text-center text-lg tracking-widest"
                 inputMode="numeric"
@@ -81,6 +85,11 @@ export default function AuthPage({ mode }) {
             <button className="btn w-full" disabled={busy}>
               {signup ? "Sign up" : "Log in"}
             </button>
+            {pending && (
+              <button type="button" className="btn-ghost w-full" onClick={() => setVerifying(true)}>
+                I already have a code
+              </button>
+            )}
           </>
         )}
         <p className="text-center text-sm text-slate-500">

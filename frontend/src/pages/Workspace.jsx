@@ -24,6 +24,7 @@ export default function Workspace() {
   const [tab, setTab] = useState("board");
   const [openId, setOpenId] = useState(null);
   const [quick, setQuick] = useState("");
+  const adding = useRef(false);
   const [search, setSearch] = useState("");
   const [priority, setPriority] = useState("");
   const [mine, setMine] = useState(false);
@@ -41,6 +42,8 @@ export default function Workspace() {
   const version = useRef(0);
 
   const selectProject = useCallback((id) => {
+    // Re-selecting would clear the board without triggering a reload.
+    if (id === activeId.current) return;
     activeId.current = id;
     setProjectId(id);
     setTasks([]);
@@ -115,8 +118,10 @@ export default function Workspace() {
 
   const createTask = async (event) => {
     event.preventDefault();
+    if (adding.current) return;
     const fields = parseQuickAdd(quick);
     if (!fields.title) return toast.error("Task needs a title");
+    adding.current = true;
     try {
       const { data } = await api.post(`/projects/${projectId}/tasks`, fields);
       setQuick("");
@@ -125,6 +130,8 @@ export default function Workspace() {
       setTasks((current) => [...current, data.task]);
     } catch (error) {
       fail(error);
+    } finally {
+      adding.current = false;
     }
   };
 
@@ -285,6 +292,7 @@ export default function Workspace() {
             {tab === "dashboard" && <Dashboard key={projectId} projectId={projectId} tasks={tasks} />}
             {tab === "members" && (
               <Members
+                key={projectId}
                 project={project}
                 canManage={canManage}
                 onChange={(updated) => {

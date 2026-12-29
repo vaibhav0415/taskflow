@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import toast from "react-hot-toast";
 import api, { errorMessage } from "../utils/api.js";
 import { PRIORITIES, REPEATS, STATUSES } from "../utils/constants.js";
@@ -25,6 +25,7 @@ export default function TaskModal({ projectId, task, members, canEdit, onClose, 
   const [form, setForm] = useState(initial);
   const [item, setItem] = useState("");
   const [comment, setComment] = useState("");
+  const sending = useRef(false);
   const [activity, setActivity] = useState([]);
   const url = `/projects/${projectId}/tasks/${task._id}`;
 
@@ -48,6 +49,7 @@ export default function TaskModal({ projectId, task, members, canEdit, onClose, 
     if ("assignee" in changed) changed.assignee = changed.assignee || null;
     if ("labels" in changed) changed.labels = changed.labels.split(",").map((l) => l.trim()).filter(Boolean);
     if ("dueDate" in changed) changed.dueDate = changed.dueDate ? new Date(changed.dueDate).toISOString() : null;
+    if ("checklist" in changed) changed.checklistWas = initial.checklist;
     if (!Object.keys(changed).length || (await onSave(task._id, changed))) onClose();
   };
 
@@ -58,13 +60,16 @@ export default function TaskModal({ projectId, task, members, canEdit, onClose, 
   };
 
   const addComment = async () => {
-    if (!comment.trim()) return;
+    if (!comment.trim() || sending.current) return;
+    sending.current = true;
     try {
       const { data } = await api.post(`${url}/comments`, { message: comment });
       setActivity((current) => [data.comment, ...current]);
       setComment("");
     } catch (error) {
       toast.error(errorMessage(error));
+    } finally {
+      sending.current = false;
     }
   };
 

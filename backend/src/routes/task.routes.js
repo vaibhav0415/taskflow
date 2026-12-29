@@ -23,7 +23,8 @@ const fields = {
 // null must stay null: z.coerce.date() would otherwise turn it into 1970.
 fields.dueDate = z.union([z.null(), z.coerce.date()]);
 
-const updateBody = z.object(fields).partial();
+// checklistWas is what the editor started from, to detect a conflicting save.
+const updateBody = z.object({ ...fields, checklistWas: fields.checklist }).partial();
 const createBody = updateBody.required({ title: true });
 const commentBody = z.object({ message: z.string().trim().min(1).max(2000) });
 

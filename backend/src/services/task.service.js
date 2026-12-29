@@ -75,10 +75,16 @@ export async function createTask(project, user, data) {
   return task;
 }
 
-export async function updateTask(project, user, taskId, changes) {
+const checklistKey = (list) => JSON.stringify(list.map(({ text, done }) => [text, done]));
+
+export async function updateTask(project, user, taskId, { checklistWas, ...changes }) {
   assertAssignee(project, changes.assignee);
   const task = await findTask(project, taskId);
   const events = [];
+
+  if (changes.checklist && checklistWas && checklistKey(task.checklist) !== checklistKey(checklistWas)) {
+    throw new HttpError(409, "Someone else changed this checklist. Close the task and open it again.");
+  }
 
   if (changes.status && changes.status !== task.status) {
     events.push(`moved this from ${task.status} to ${changes.status}`);

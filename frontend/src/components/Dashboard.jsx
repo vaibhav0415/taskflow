@@ -59,7 +59,10 @@ export default function Dashboard({ projectId, tasks }) {
       .get(`/projects/${projectId}/tasks/stats`, {
         params: { timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone },
       })
-      .then(({ data }) => setStats(data.stats))
+      .then(({ data }) => {
+        setStats(data.stats);
+        setError("");
+      })
       .catch((e) => setError(errorMessage(e)));
   }, [projectId, tasks]);
 

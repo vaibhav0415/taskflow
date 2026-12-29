@@ -22,6 +22,18 @@ const limiter = rateLimit({
   message: { message: "Too many attempts, try again later" },
 });
 
+// Caps that changing the email address cannot reset. Generous, because proxies share IPs.
+const ipLimiter = (limit, windowMs) =>
+  rateLimit({
+    windowMs,
+    limit,
+    skip: () => config.isTest,
+    message: { message: "Too many attempts, try again later" },
+  });
+const authIpLimiter = ipLimiter(200, 15 * 60 * 1000);
+// Every signup sends a mail, and the mail quota is small.
+const signupIpLimiter = ipLimiter(20, 60 * 60 * 1000);
+
 const credentials = z.object({
   email: z.string().trim().toLowerCase().pipe(z.email()),
   password: z.string().min(1).max(72),
@@ -33,6 +45,7 @@ const registration = credentials.extend({
 
 router.post(
   "/signup",
+  signupIpLimiter,
   limiter,
   asyncHandler(async (req, res) => {
     const data = registration.parse(req.body);
@@ -41,8 +54,8 @@ router.post(
     }
     const account = { ...data, password: await bcrypt.hash(data.password, 12) };
     if (config.verifyEmail) {
-      await startSignup(account);
-      return res.status(202).json({ verify: true });
+      const token = await startSignup(account);
+      return res.status(202).json({ verify: true, token });
     }
     const user = await createAccount(account);
     setSession(res, user);
@@ -53,14 +66,16 @@ router.post(
 const verification = z.object({
   email: z.string().trim().toLowerCase().pipe(z.email()),
   code: z.string().trim().regex(/^\d{6}$/, "Enter the 6 digit code"),
+  token: z.string().max(100),
 });
 
 router.post(
   "/verify",
+  authIpLimiter,
   limiter,
   asyncHandler(async (req, res) => {
-    const { email, code } = verification.parse(req.body);
-    const user = await finishSignup(email, code);
+    const { email, code, token } = verification.parse(req.body);
+    const user = await finishSignup(email, code, token);
     setSession(res, user);
     res.status(201).json({ user });
   })
@@ -68,6 +83,7 @@ router.post(
 
 router.post(
   "/login",
+  authIpLimiter,
   limiter,
   asyncHandler(async (req, res) => {
     const { email, password } = credentials.parse(req.body);
