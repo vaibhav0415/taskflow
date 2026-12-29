@@ -190,15 +190,20 @@ export default function Workspace() {
           </span>
           <span className="min-w-0 flex-1 truncate text-white">{user.username}</span>
         </div>
-        <button onClick={() => setChangingPassword(true)} className="rounded-lg px-2 py-1 text-left text-sm text-slate-400 hover:bg-slate-800 hover:text-white">
-          Change password
-        </button>
-        <button onClick={logout} className="flex items-center justify-center gap-2 rounded-lg border border-slate-700 px-3 py-2 text-sm font-medium text-slate-200 hover:border-red-500 hover:bg-red-500/10 hover:text-red-300">
-          <svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" />
-          </svg>
-          Log out
-        </button>
+        <div className="mt-2 grid grid-cols-2 gap-2">
+          <button onClick={() => setChangingPassword(true)} title="Change password" className="flex items-center justify-center gap-2 rounded-lg border border-slate-700 px-2 py-2 text-xs font-medium text-slate-200 hover:border-brand-500 hover:bg-brand-500/10">
+            <svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M7 11V7a5 5 0 0 1 10 0v4M5 11h14v10H5z" />
+            </svg>
+            Password
+          </button>
+          <button onClick={logout} className="flex items-center justify-center gap-2 rounded-lg border border-slate-700 px-2 py-2 text-xs font-medium text-slate-200 hover:border-red-500 hover:bg-red-500/10 hover:text-red-300">
+            <svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" />
+            </svg>
+            Log out
+          </button>
+        </div>
       </aside>
 
       <main className="min-w-0 flex-1 p-4 md:p-6">
