@@ -28,6 +28,9 @@ export async function deleteProject(project) {
   ]);
 }
 
+// Invites saved before the status field existed count as pending.
+const PENDING = { $in: ["pending", null] };
+
 // Nobody joins a project until they accept.
 export async function inviteMember(project, inviter, { email, role }) {
   const user = await User.findOne({ email: email.toLowerCase() });
@@ -35,25 +38,38 @@ export async function inviteMember(project, inviter, { email, role }) {
   if (project.members.some((m) => m.user.equals(user._id))) {
     throw new HttpError(409, "Already a member");
   }
-  if (await Invite.exists({ project: project._id, user: user._id })) {
+  if (await Invite.exists({ project: project._id, user: user._id, status: PENDING })) {
     throw new HttpError(409, "Already invited");
   }
-  await Invite.create({ project: project._id, user: user._id, role, invitedBy: inviter._id });
+  // One record per person and project; inviting again reopens it.
+  await Invite.findOneAndUpdate(
+    { project: project._id, user: user._id },
+    { role, invitedBy: inviter._id, status: "pending" },
+    { upsert: true }
+  );
 }
 
-export const projectInvites = (project) => Invite.find({ project: project._id }).populate("user");
+// Latest state of every invitation, newest first.
+export const projectInvites = (project) =>
+  Invite.find({ project: project._id }).sort({ updatedAt: -1 }).limit(100).populate("user");
 
 export async function cancelInvite(project, inviteId) {
-  const result = await Invite.deleteOne({ _id: inviteId, project: project._id });
-  if (!result.deletedCount) throw new HttpError(404, "Invite not found");
+  const result = await Invite.updateOne(
+    { _id: inviteId, project: project._id, status: PENDING },
+    { status: "cancelled" }
+  );
+  if (!result.modifiedCount) throw new HttpError(404, "Invite not found");
 }
 
 export const myInvites = (user) =>
-  Invite.find({ user: user._id }).populate("project", "name").populate("invitedBy");
+  Invite.find({ user: user._id, status: PENDING }).populate("project", "name").populate("invitedBy");
 
 export async function answerInvite(user, inviteId, accept) {
-  // Deleting first means a double click cannot add the member twice.
-  const invite = await Invite.findOneAndDelete({ _id: inviteId, user: user._id });
+  // Only a pending invite can change, so a double click cannot add the member twice.
+  const invite = await Invite.findOneAndUpdate(
+    { _id: inviteId, user: user._id, status: PENDING },
+    { status: accept ? "accepted" : "declined" }
+  );
   if (!invite) throw new HttpError(404, "Invite not found");
   if (accept) {
     await Project.updateOne(
@@ -72,6 +88,7 @@ export async function removeMember(project, actorRole, userId) {
   }
   project.members.pull({ user: member.user });
   await project.save();
+  await Invite.updateOne({ project: project._id, user: userId }, { status: "removed" });
   await Task.updateMany({ project: project._id, assignee: userId }, { assignee: null });
   return project.populate("members.user");
 }

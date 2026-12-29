@@ -92,8 +92,19 @@ test("roles, activity, comments and stats", async () => {
   const stats = await viewer.agent.get(`${base}/tasks/stats`);
   assert.equal(stats.body.stats.done, 1);
 
+  const history = async () => (await owner.agent.get(`${base}/invites`)).body.invites.map((i) => i.status);
+  assert.deepEqual(await history(), ["accepted"]);
+
   await owner.agent.delete(`${base}/members/${viewer.user._id}`);
   assert.equal((await viewer.agent.get(`${base}/tasks`)).status, 404);
+  assert.deepEqual(await history(), ["removed"]);
+
+  // A removed person can be invited again, and a cancelled invite cannot be accepted.
+  await owner.agent.post(`${base}/members`).send({ email: viewer.user.email, role: "member" });
+  const [again] = (await viewer.agent.get("/api/invites")).body.invites;
+  assert.equal((await owner.agent.delete(`${base}/invites/${again._id}`)).status, 204);
+  assert.equal((await viewer.agent.post(`/api/invites/${again._id}/accept`)).status, 404);
+  assert.deepEqual(await history(), ["cancelled"]);
 });
 
 test("finishing a repeating task schedules exactly one next occurrence", async () => {

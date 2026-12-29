@@ -8,6 +8,11 @@ const inviteSchema = new mongoose.Schema(
     project: { type: ObjectId, ref: "Project", required: true },
     user: { type: ObjectId, ref: "User", required: true },
     role: { type: String, enum: ROLES, required: true },
+    status: {
+      type: String,
+      enum: ["pending", "accepted", "declined", "cancelled", "removed"],
+      default: "pending",
+    },
     invitedBy: { type: ObjectId, ref: "User", required: true },
   },
   { timestamps: true }
