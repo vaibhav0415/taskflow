@@ -1,0 +1,212 @@
+import { useCallback, useEffect, useState } from "react";
+import toast from "react-hot-toast";
+import api, { errorMessage } from "../utils/api.js";
+import { useAuth } from "../context/auth.js";
+import { parseQuickAdd } from "../utils/quickAdd.js";
+import { PRIORITIES } from "../utils/constants.js";
+import Board from "../components/Board.jsx";
+import Dashboard from "../components/Dashboard.jsx";
+import Members from "../components/Members.jsx";
+import TaskModal from "../components/TaskModal.jsx";
+
+const TABS = ["board", "dashboard", "members"];
+
+export default function Workspace() {
+  const { user, logout } = useAuth();
+  const [projects, setProjects] = useState([]);
+  const [projectId, setProjectId] = useState("");
+  const [tasks, setTasks] = useState([]);
+  const [tab, setTab] = useState("board");
+  const [openId, setOpenId] = useState(null);
+  const [quick, setQuick] = useState("");
+  const [search, setSearch] = useState("");
+  const [priority, setPriority] = useState("");
+  const [mine, setMine] = useState(false);
+
+  const project = projects.find((p) => p._id === projectId);
+  const role = project?.members.find((m) => m.user._id === user._id)?.role;
+  const canEdit = Boolean(role) && role !== "viewer";
+  const canManage = role === "admin" || role === "owner";
+  const fail = (error) => toast.error(errorMessage(error));
+
+  useEffect(() => {
+    api
+      .get("/projects")
+      .then(({ data }) => {
+        setProjects(data.projects);
+        setProjectId(data.projects[0]?._id ?? "");
+      })
+      .catch(fail);
+  }, []);
+
+  const loadTasks = useCallback(async () => {
+    if (!projectId) return setTasks([]);
+    try {
+      const { data } = await api.get(`/projects/${projectId}/tasks`);
+      setTasks(data.tasks);
+    } catch (error) {
+      fail(error);
+    }
+  }, [projectId]);
+
+  // Refresh when the tab regains focus so teammates' changes show up.
+  useEffect(() => {
+    setTasks([]);
+    setOpenId(null);
+    loadTasks();
+    window.addEventListener("focus", loadTasks);
+    return () => window.removeEventListener("focus", loadTasks);
+  }, [loadTasks]);
+
+  const createProject = async () => {
+    const name = window.prompt("Project name")?.trim();
+    if (!name) return;
+    try {
+      const { data } = await api.post("/projects", { name });
+      setProjects((current) => [...current, data.project]);
+      setProjectId(data.project._id);
+    } catch (error) {
+      fail(error);
+    }
+  };
+
+  const createTask = async (event) => {
+    event.preventDefault();
+    const fields = parseQuickAdd(quick);
+    if (!fields.title) return toast.error("Task needs a title");
+    try {
+      const { data } = await api.post(`/projects/${projectId}/tasks`, fields);
+      setTasks((current) => [...current, data.task]);
+      setQuick("");
+    } catch (error) {
+      fail(error);
+    }
+  };
+
+  const updateTask = async (id, changes) => {
+    try {
+      const { data } = await api.patch(`/projects/${projectId}/tasks/${id}`, changes);
+      setTasks((current) => current.map((t) => (t._id === id ? data.task : t)));
+      return true;
+    } catch (error) {
+      fail(error);
+      return false;
+    }
+  };
+
+  const deleteTask = async (id) => {
+    try {
+      await api.delete(`/projects/${projectId}/tasks/${id}`);
+      setTasks((current) => current.filter((t) => t._id !== id));
+      setOpenId(null);
+    } catch (error) {
+      fail(error);
+    }
+  };
+
+  const term = search.toLowerCase();
+  const visible = tasks.filter(
+    (t) =>
+      (!term || [t.title, t.description, ...t.labels].join(" ").toLowerCase().includes(term)) &&
+      (!priority || t.priority === priority) &&
+      (!mine || t.assignee === user._id)
+  );
+  const open = tasks.find((t) => t._id === openId);
+
+  return (
+    <div className="flex min-h-screen flex-col md:flex-row">
+      <aside className="flex shrink-0 flex-col gap-2 bg-slate-900 p-4 text-slate-200 md:w-56">
+        <h1 className="text-xl font-bold text-white">TaskFlow</h1>
+        <p className="text-xs uppercase text-slate-400">Projects</p>
+        {projects.map((p) => (
+          <button
+            key={p._id}
+            onClick={() => setProjectId(p._id)}
+            className={`truncate rounded px-2 py-1 text-left text-sm ${p._id === projectId ? "bg-indigo-600 text-white" : "hover:bg-slate-800"}`}
+          >
+            {p.name}
+          </button>
+        ))}
+        <button onClick={createProject} className="px-2 py-1 text-left text-sm text-slate-400 hover:text-white">
+          + New project
+        </button>
+        <div className="mt-auto pt-4 text-sm">
+          <p className="truncate">{user.username}</p>
+          <button onClick={logout} className="text-slate-400 hover:text-white">Log out</button>
+        </div>
+      </aside>
+
+      <main className="min-w-0 flex-1 p-4 md:p-6">
+        {!project ? (
+          <p className="text-slate-500">Create a project to get started.</p>
+        ) : (
+          <>
+            <header className="mb-4 flex flex-wrap items-center gap-2">
+              <h2 className="mr-auto text-xl font-semibold">{project.name}</h2>
+              {TABS.map((t) => (
+                <button key={t} onClick={() => setTab(t)} className={`capitalize ${tab === t ? "btn" : "btn-ghost"}`}>
+                  {t}
+                </button>
+              ))}
+            </header>
+
+            {tab === "board" && (
+              <>
+                {canEdit && (
+                  <form onSubmit={createTask} className="mb-3 flex gap-2">
+                    <input
+                      className="field"
+                      aria-label="Quick add task"
+                      placeholder="Quick add: Send report tomorrow 5pm !high #work"
+                      value={quick}
+                      onChange={(e) => setQuick(e.target.value)}
+                    />
+                    <button className="btn">Add</button>
+                  </form>
+                )}
+                <div className="mb-3 flex flex-wrap items-center gap-2">
+                  <input className="field max-w-xs" placeholder="Search tasks" value={search} onChange={(e) => setSearch(e.target.value)} />
+                  <select className="field w-40 capitalize" aria-label="Filter by priority" value={priority} onChange={(e) => setPriority(e.target.value)}>
+                    <option value="">All priorities</option>
+                    {PRIORITIES.map((p) => (
+                      <option key={p} value={p}>{p}</option>
+                    ))}
+                  </select>
+                  <label className="flex items-center gap-1 text-sm">
+                    <input type="checkbox" checked={mine} onChange={(e) => setMine(e.target.checked)} />
+                    Assigned to me
+                  </label>
+                </div>
+                <Board tasks={visible} members={project.members} canEdit={canEdit} onMove={updateTask} onOpen={setOpenId} />
+              </>
+            )}
+            {tab === "dashboard" && <Dashboard key={projectId} projectId={projectId} tasks={tasks} />}
+            {tab === "members" && (
+              <Members
+                project={project}
+                canManage={canManage}
+                onChange={(updated) => {
+                  setProjects((current) => current.map((p) => (p._id === updated._id ? updated : p)));
+                  loadTasks();
+                }}
+              />
+            )}
+          </>
+        )}
+      </main>
+
+      {open && (
+        <TaskModal
+          key={open._id}
+          projectId={projectId}
+          task={open}
+          members={project.members}
+          canEdit={canEdit}
+          onClose={() => setOpenId(null)}
+          onSave={updateTask}
+          onDelete={deleteTask}
+        />
+      )}
+    </div>
+  );
+}
