@@ -1,9 +1,9 @@
 export const STATUSES = [
-  { id: "backlog", label: "Backlog" },
-  { id: "todo", label: "To do" },
-  { id: "in_progress", label: "In progress" },
-  { id: "review", label: "Review" },
-  { id: "done", label: "Done" },
+  { id: "backlog", label: "Backlog", dot: "bg-slate-400" },
+  { id: "todo", label: "To do", dot: "bg-sky-500" },
+  { id: "in_progress", label: "In progress", dot: "bg-amber-500" },
+  { id: "review", label: "Review", dot: "bg-violet-500" },
+  { id: "done", label: "Done", dot: "bg-emerald-500" },
 ];
 
 export const PRIORITIES = ["low", "medium", "high", "urgent"];

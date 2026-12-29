@@ -119,26 +119,39 @@ export default function Workspace() {
       (!mine || t.assignee === user._id)
   );
   const open = tasks.find((t) => t._id === openId);
+  const doneCount = tasks.filter((t) => t.status === "done").length;
+  const progress = tasks.length ? Math.round((doneCount / tasks.length) * 100) : 0;
 
   return (
     <div className="flex min-h-screen flex-col md:flex-row">
-      <aside className="flex shrink-0 flex-col gap-2 bg-slate-900 p-4 text-slate-200 md:w-56">
-        <h1 className="text-xl font-bold text-white">TaskFlow</h1>
-        <p className="text-xs uppercase text-slate-400">Projects</p>
-        {projects.map((p) => (
-          <button
-            key={p._id}
-            onClick={() => selectProject(p._id)}
-            className={`truncate rounded px-2 py-1 text-left text-sm ${p._id === projectId ? "bg-indigo-600 text-white" : "hover:bg-slate-800"}`}
-          >
-            {p.name}
-          </button>
-        ))}
-        <button onClick={createProject} className="px-2 py-1 text-left text-sm text-slate-400 hover:text-white">
+      <aside className="flex shrink-0 flex-col gap-1 bg-slate-900 p-4 text-slate-300 md:sticky md:top-0 md:h-screen md:w-60">
+        <div className="mb-5 flex items-center gap-2">
+          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-600 font-bold text-white">T</span>
+          <h1 className="text-lg font-bold text-white">TaskFlow</h1>
+        </div>
+        <p className="px-2 text-xs font-semibold uppercase tracking-wider text-slate-500">Projects</p>
+        <nav className="space-y-1 overflow-y-auto">
+          {projects.map((p) => (
+            <button
+              key={p._id}
+              onClick={() => selectProject(p._id)}
+              className={`flex w-full items-center gap-2 rounded-lg px-2 py-2 text-left text-sm ${p._id === projectId ? "bg-slate-800 font-medium text-white" : "hover:bg-slate-800/60"}`}
+            >
+              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded bg-slate-700 text-xs uppercase text-white">
+                {p.name[0]}
+              </span>
+              <span className="truncate">{p.name}</span>
+            </button>
+          ))}
+        </nav>
+        <button onClick={createProject} className="rounded-lg px-2 py-2 text-left text-sm text-slate-400 hover:bg-slate-800/60 hover:text-white">
           + New project
         </button>
-        <div className="mt-auto pt-4 text-sm">
-          <p className="truncate">{user.username}</p>
+        <div className="mt-auto flex items-center gap-2 border-t border-slate-800 pt-3 text-sm">
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-indigo-600 font-semibold uppercase text-white">
+            {user.username[0]}
+          </span>
+          <span className="min-w-0 flex-1 truncate text-white">{user.username}</span>
           <button onClick={logout} className="text-slate-400 hover:text-white">Log out</button>
         </div>
       </aside>
@@ -149,7 +162,15 @@ export default function Workspace() {
         ) : (
           <>
             <header className="mb-4 flex flex-wrap items-center gap-2">
-              <h2 className="mr-auto text-xl font-semibold">{project.name}</h2>
+              <div className="mr-auto">
+                <h2 className="text-2xl font-bold">{project.name}</h2>
+                <div className="mt-1 flex items-center gap-2 text-xs text-slate-500">
+                  <div className="h-1.5 w-40 rounded-full bg-slate-200">
+                    <div className="h-1.5 rounded-full bg-emerald-500" style={{ width: `${progress}%` }} />
+                  </div>
+                  {doneCount} of {tasks.length} done
+                </div>
+              </div>
               {TABS.map((t) => (
                 <button key={t} onClick={() => setTab(t)} className={`capitalize ${tab === t ? "btn" : "btn-ghost"}`}>
                   {t}

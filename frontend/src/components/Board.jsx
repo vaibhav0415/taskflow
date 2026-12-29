@@ -10,7 +10,7 @@ export default function Board({ tasks, members, canEdit, onMove, onOpen }) {
   };
 
   return (
-    <div className="flex gap-3 overflow-x-auto pb-4">
+    <div className="flex items-stretch gap-3 overflow-x-auto pb-2">
       {STATUSES.map((status) => {
         const column = tasks.filter((t) => t.status === status.id);
         return (
@@ -18,12 +18,19 @@ export default function Board({ tasks, members, canEdit, onMove, onOpen }) {
             key={status.id}
             onDragOver={(e) => e.preventDefault()}
             onDrop={drop(status.id)}
-            className="min-h-[20rem] w-64 shrink-0 rounded-xl bg-slate-100 p-2"
+            className="flex min-h-[calc(100vh-15rem)] min-w-52 flex-1 flex-col rounded-xl bg-slate-100 p-2"
           >
-            <h2 className="mb-2 px-1 text-sm font-semibold text-slate-600">
-              {status.label} <span className="text-slate-400">{column.length}</span>
+            <h2 className="mb-2 flex items-center gap-2 px-1 text-sm font-semibold text-slate-700">
+              <span className={`h-2 w-2 rounded-full ${status.dot}`} />
+              {status.label}
+              <span className="ml-auto rounded-full bg-white px-2 text-xs text-slate-500">{column.length}</span>
             </h2>
-            <div className="space-y-2">
+            <div className="flex-1 space-y-2">
+              {column.length === 0 && (
+                <p className="rounded-lg border border-dashed border-slate-300 p-4 text-center text-xs text-slate-400">
+                  {canEdit ? "Drop tasks here" : "No tasks"}
+                </p>
+              )}
               {column.map((task) => (
                 <TaskCard
                   key={task._id}
