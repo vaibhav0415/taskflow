@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import toast from "react-hot-toast";
 import api, { errorMessage } from "../utils/api.js";
 import { useAuth } from "../context/auth.js";
@@ -10,6 +10,8 @@ import Members from "../components/Members.jsx";
 import TaskModal from "../components/TaskModal.jsx";
 
 const TABS = ["board", "dashboard", "members"];
+
+const fail = (error) => toast.error(errorMessage(error));
 
 export default function Workspace() {
   const { user, logout } = useAuth();
@@ -27,32 +29,37 @@ export default function Workspace() {
   const role = project?.members.find((m) => m.user._id === user._id)?.role;
   const canEdit = Boolean(role) && role !== "viewer";
   const canManage = role === "admin" || role === "owner";
-  const fail = (error) => toast.error(errorMessage(error));
+  
+  // Remembers the selected project so a slow response for another one is ignored.
+  const activeId = useRef("");
+
+  const selectProject = useCallback((id) => {
+    activeId.current = id;
+    setProjectId(id);
+    setTasks([]);
+    setOpenId(null);
+  }, []);
 
   useEffect(() => {
     api
       .get("/projects")
       .then(({ data }) => {
         setProjects(data.projects);
-        setProjectId(data.projects[0]?._id ?? "");
+        selectProject(data.projects[0]?._id ?? "");
       })
       .catch(fail);
-  }, []);
+  }, [selectProject]);
 
-  const loadTasks = useCallback(async () => {
-    if (!projectId) return setTasks([]);
-    try {
-      const { data } = await api.get(`/projects/${projectId}/tasks`);
-      setTasks(data.tasks);
-    } catch (error) {
-      fail(error);
-    }
+  const loadTasks = useCallback(() => {
+    if (!projectId) return;
+    api
+      .get(`/projects/${projectId}/tasks`)
+      .then(({ data }) => activeId.current === projectId && setTasks(data.tasks))
+      .catch(fail);
   }, [projectId]);
 
   // Refresh when the tab regains focus so teammates' changes show up.
   useEffect(() => {
-    setTasks([]);
-    setOpenId(null);
     loadTasks();
     window.addEventListener("focus", loadTasks);
     return () => window.removeEventListener("focus", loadTasks);
@@ -64,7 +71,7 @@ export default function Workspace() {
     try {
       const { data } = await api.post("/projects", { name });
       setProjects((current) => [...current, data.project]);
-      setProjectId(data.project._id);
+      selectProject(data.project._id);
     } catch (error) {
       fail(error);
     }
@@ -121,7 +128,7 @@ export default function Workspace() {
         {projects.map((p) => (
           <button
             key={p._id}
-            onClick={() => setProjectId(p._id)}
+            onClick={() => selectProject(p._id)}
             className={`truncate rounded px-2 py-1 text-left text-sm ${p._id === projectId ? "bg-indigo-600 text-white" : "hover:bg-slate-800"}`}
           >
             {p.name}

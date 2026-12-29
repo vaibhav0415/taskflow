@@ -14,7 +14,7 @@ const projectBody = z.object({
   description: z.string().max(500).optional(),
 });
 const memberBody = z.object({
-  email: z.string().trim().email(),
+  email: z.string().trim().pipe(z.email()),
   role: z.enum(["viewer", "member", "admin"]).default("member"),
 });
 

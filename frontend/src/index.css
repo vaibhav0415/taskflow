@@ -1,6 +1,4 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "tailwindcss";
 
 @layer components {
   .field {
@@ -11,5 +9,12 @@
   }
   .btn-ghost {
     @apply rounded-lg px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-200;
+  }
+}
+
+@layer base {
+  button:not(:disabled),
+  select {
+    cursor: pointer;
   }
 }

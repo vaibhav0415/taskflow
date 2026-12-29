@@ -11,10 +11,10 @@ Project and task management for small teams: Kanban board, roles, comments, acti
 - Search, filters and a dashboard with overdue and completion trends
 
 ## Stack
-React, Vite, Tailwind · Node, Express, Zod · MongoDB, Mongoose · JWT in an httpOnly cookie
+React 19, Vite 8, Tailwind 4 · Node 24, Express 5, Zod 4 · MongoDB, Mongoose 9 · JWT in an httpOnly cookie
 
 ## Run locally
-You need Node 20+ and either Docker or a MongoDB Atlas connection string.
+You need Node 22.13 or newer (24 recommended) and either Docker or a MongoDB Atlas connection string.
 
 ```bash
 docker compose up -d            # local MongoDB

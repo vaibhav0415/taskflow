@@ -3,7 +3,7 @@ export const notFound = (req, res) => res.status(404).json({ message: "Route not
 // eslint-disable-next-line no-unused-vars
 export function errorHandler(error, req, res, next) {
   if (error.name === "ZodError") {
-    const message = error.errors.map((e) => `${e.path.join(".")}: ${e.message}`).join(", ");
+    const message = error.issues.map((e) => `${e.path.join(".")}: ${e.message}`).join(", ");
     return res.status(400).json({ message });
   }
   if (error.name === "CastError") return res.status(400).json({ message: "Invalid id" });

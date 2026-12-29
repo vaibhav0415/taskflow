@@ -35,7 +35,7 @@ export default function Members({ project, canManage, onChange }) {
           <button className="btn">Add</button>
         </form>
       )}
-      <ul className="divide-y rounded-xl bg-white shadow-sm">
+      <ul className="divide-y divide-slate-200 rounded-xl bg-white shadow-sm">
         {project.members.map((m) => (
           <li key={m.user._id} className="flex items-center gap-2 p-3 text-sm">
             <span className="font-medium">{m.user.username}</span>

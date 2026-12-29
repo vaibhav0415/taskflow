@@ -18,7 +18,7 @@ const limiter = rateLimit({
 });
 
 const credentials = z.object({
-  email: z.string().trim().toLowerCase().email(),
+  email: z.string().trim().toLowerCase().pipe(z.email()),
   password: z.string().min(1).max(72),
 });
 const registration = credentials.extend({

@@ -5,7 +5,7 @@
   "main": "index.js",
   "type": "module",
   "engines": {
-    "node": ">=20"
+    "node": ">=22"
   },
   "scripts": {
     "dev": "node --watch index.js",
@@ -21,16 +21,16 @@
   "author": "Vaibhav",
   "license": "ISC",
   "dependencies": {
-    "bcryptjs": "^2.4.3",
+    "bcryptjs": "^3.0.3",
     "cookie-parser": "^1.4.7",
     "cors": "^2.8.6",
-    "dotenv": "^16.6.1",
-    "express": "^4.22.3",
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0",
     "express-rate-limit": "^8.7.6",
     "helmet": "^9.0.0",
     "jsonwebtoken": "^9.0.3",
-    "mongoose": "^8.24.15",
-    "zod": "^3.25.76"
+    "mongoose": "^9.13.7",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "mongodb-memory-server": "^12.1.0",
