@@ -39,14 +39,15 @@ In `frontend/vercel.json`, replace `https://YOUR-BACKEND.onrender.com` with your
 2. Open the Vercel URL, sign up and create a task.
 
 ## Email verification (optional, free)
-Without this, the live site signs people up without checking their email.
+Without this, the live site signs people up without checking their email. Codes are sent from your own Gmail through Google Apps Script (consumer accounts: about 100 recipients a day).
 
-1. Create a free account at https://www.brevo.com. Free plan limits change; check them.
-2. Under **Senders**, add your email address and confirm it.
-3. Under **SMTP & API > API Keys**, create a key. Also check **Security > Authorised IPs**: blocking of unknown IPs must be off, because Render's address changes.
-4. In Render > Environment add `BREVO_API_KEY` and `MAIL_FROM` (the confirmed sender), then save.
+1. Open https://script.google.com > **New project** and paste `docs/mail-script.gs`.
+2. Replace `CHANGE_ME` with a long random text and save.
+3. Select the `authorize` function, press **Run** and allow access. Google warns that the app is unverified because you wrote it yourself: **Advanced > Go to project**.
+4. **Deploy > New deployment > Web app**. Execute as **Me**, access **Anyone**. Copy the URL ending in `/exec`.
+5. In Render > Environment add `MAIL_WEBHOOK_URL` and `MAIL_WEBHOOK_SECRET`, then save.
 
-Mail sent from a free mailbox address may land in spam.
+After changing the script, use **Deploy > Manage deployments > edit > New version**, or the old code keeps running.
 
 ## Troubleshooting
 | Symptom | Check |

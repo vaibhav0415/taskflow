@@ -6,22 +6,21 @@ export const outbox = [];
 
 export async function sendCode(email, code) {
   if (config.isTest) return void outbox.push({ email, code });
-  // Local and Codespaces: no mail service needed, read the code from the logs.
-  if (!config.brevoApiKey) return void console.log(`Verification code for ${email}: ${code}`);
+  // Local and Codespaces: no mail setup needed, read the code from the logs.
+  if (!config.mailUrl) return void console.log(`Verification code for ${email}: ${code}`);
 
-  const response = await fetch("https://api.brevo.com/v3/smtp/email", {
-    method: "POST",
-    headers: { "api-key": config.brevoApiKey, "content-type": "application/json" },
-    body: JSON.stringify({
-      sender: { name: "TaskFlow", email: config.mailFrom },
-      to: [{ email }],
-      subject: "Your TaskFlow verification code",
-      textContent: `Your code is ${code}. It expires in 10 minutes.\n\nIf you did not sign up, ignore this email.`,
-    }),
-    signal: AbortSignal.timeout(10000),
-  });
-  if (!response.ok) {
-    console.error("Brevo error", response.status, await response.text());
+  // A Google Apps Script web app sends the mail (see docs/mail-script.gs).
+  // It answers 200 even on failure, so the body decides.
+  try {
+    const response = await fetch(config.mailUrl, {
+      method: "POST",
+      body: JSON.stringify({ secret: config.mailSecret, to: email, code }),
+      signal: AbortSignal.timeout(20000),
+    });
+    const result = await response.json();
+    if (!result.ok) throw new Error(result.error);
+  } catch (error) {
+    console.error("Mail error:", error.message);
     throw new HttpError(502, "Could not send the email, try again later");
   }
 }

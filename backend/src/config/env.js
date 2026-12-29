@@ -18,11 +18,11 @@ export const config = {
   get jwtSecret() {
     return required("JWT_SECRET_KEY");
   },
-  brevoApiKey: process.env.BREVO_API_KEY?.trim(),
-  mailFrom: process.env.MAIL_FROM?.trim(),
-  // Production without a mail key keeps plain signup, so the site never locks people out.
+  mailUrl: process.env.MAIL_WEBHOOK_URL?.trim(),
+  mailSecret: process.env.MAIL_WEBHOOK_SECRET?.trim(),
+  // Production without a mail setup keeps plain signup, so the site never locks people out.
   get verifyEmail() {
-    return Boolean(this.brevoApiKey) || !this.isProd;
+    return Boolean(this.mailUrl && this.mailSecret) || !this.isProd;
   },
   frontendUrl: process.env.FRONTEND_URL?.trim() || "http://localhost:5173",
 };

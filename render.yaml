@@ -16,9 +16,9 @@ services:
         sync: false
       - key: JWT_SECRET_KEY
         generateValue: true
-      - key: BREVO_API_KEY
+      - key: MAIL_WEBHOOK_URL
         sync: false
-      - key: MAIL_FROM
+      - key: MAIL_WEBHOOK_SECRET
         sync: false
       - key: FRONTEND_URL
         sync: false
