@@ -52,8 +52,21 @@ router.post(
   "/:projectId/members",
   requireRole("admin"),
   asyncHandler(async (req, res) => {
-    const project = await projects.addMember(req.project, memberBody.parse(req.body));
-    res.status(201).json({ project });
+    await projects.inviteMember(req.project, req.user, memberBody.parse(req.body));
+    res.status(201).json({ message: "Invite sent" });
+  })
+);
+router.get(
+  "/:projectId/invites",
+  requireRole("admin"),
+  asyncHandler(async (req, res) => res.json({ invites: await projects.projectInvites(req.project) }))
+);
+router.delete(
+  "/:projectId/invites/:inviteId",
+  requireRole("admin"),
+  asyncHandler(async (req, res) => {
+    await projects.cancelInvite(req.project, req.params.inviteId);
+    res.status(204).end();
   })
 );
 router.delete(

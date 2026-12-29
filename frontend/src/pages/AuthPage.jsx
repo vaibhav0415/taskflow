@@ -9,13 +9,22 @@ export default function AuthPage({ mode }) {
   const { setUser } = useAuth();
   const [form, setForm] = useState({ username: "", email: "", password: "" });
   const [busy, setBusy] = useState(false);
+  const [verifying, setVerifying] = useState(false);
+  const [code, setCode] = useState("");
 
   const submit = async (event) => {
     event.preventDefault();
     setBusy(true);
     try {
-      const { data } = await api.post(`/auth/${mode}`, form);
-      setUser(data.user);
+      const { data } = verifying
+        ? await api.post("/auth/verify", { email: form.email, code })
+        : await api.post(`/auth/${mode}`, form);
+      if (data.verify) {
+        setVerifying(true);
+        setBusy(false);
+      } else {
+        setUser(data.user);
+      }
     } catch (error) {
       toast.error(errorMessage(error));
       setBusy(false);
@@ -43,12 +52,37 @@ export default function AuthPage({ mode }) {
           <h1 className="text-2xl font-bold text-brand-600">TaskFlow</h1>
           <p className="text-sm text-slate-500">{signup ? "Create your account" : "Welcome back"}</p>
         </div>
-        {signup && input("username", "text", "Name", { minLength: 3 })}
-        {input("email", "email", "Email")}
-        {input("password", "password", "Password", signup ? { minLength: 8 } : {})}
-        <button className="btn w-full" disabled={busy}>
-          {signup ? "Sign up" : "Log in"}
-        </button>
+        {verifying ? (
+          <>
+            <label className="block text-sm font-medium">
+              Enter the 6 digit code sent to {form.email}
+              <input
+                className="field mt-1 text-center text-lg tracking-widest"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                pattern="[0-9]{6}"
+                maxLength={6}
+                required
+                autoFocus
+                value={code}
+                onChange={(e) => setCode(e.target.value)}
+              />
+            </label>
+            <button className="btn w-full" disabled={busy}>Verify</button>
+            <button type="button" className="btn-ghost w-full" onClick={() => setVerifying(false)}>
+              Back (to change email or resend)
+            </button>
+          </>
+        ) : (
+          <>
+            {signup && input("username", "text", "Name", { minLength: 3 })}
+            {input("email", "email", "Email")}
+            {input("password", "password", "Password", signup ? { minLength: 8 } : {})}
+            <button className="btn w-full" disabled={busy}>
+              {signup ? "Sign up" : "Log in"}
+            </button>
+          </>
+        )}
         <p className="text-center text-sm text-slate-500">
           {signup ? "Already have an account? " : "New here? "}
           <Link className="text-brand-600 hover:underline" to={signup ? "/login" : "/signup"}>

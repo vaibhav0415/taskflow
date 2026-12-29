@@ -10,6 +10,7 @@ Project and task management for small teams: Kanban board, roles, comments, acti
 - Comments and activity history per task
 - Recurring tasks, due reminders and auto refresh
 - Change password
+- Email code verification at signup and project invites you accept or decline
 - Search, filters and a dashboard with overdue and completion trends
 
 ## Stack

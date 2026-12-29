@@ -38,6 +38,16 @@ In `frontend/vercel.json`, replace `https://YOUR-BACKEND.onrender.com` with your
 1. In Render, open the service's **Environment** tab and set `FRONTEND_URL` to the Vercel URL, without a trailing slash.
 2. Open the Vercel URL, sign up and create a task.
 
+## Email verification (optional, free)
+Without this, the live site signs people up without checking their email.
+
+1. Create a free account at https://www.brevo.com. Free plan limits change; check them.
+2. Under **Senders**, add your email address and confirm it.
+3. Under **SMTP & API > API Keys**, create a key. Also check **Security > Authorised IPs**: blocking of unknown IPs must be off, because Render's address changes.
+4. In Render > Environment add `BREVO_API_KEY` and `MAIL_FROM` (the confirmed sender), then save.
+
+Mail sent from a free mailbox address may land in spam.
+
 ## Troubleshooting
 | Symptom | Check |
 |---|---|

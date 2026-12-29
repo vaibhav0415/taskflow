@@ -4,7 +4,7 @@ import request from "supertest";
 import mongoose from "mongoose";
 import { MongoMemoryServer } from "mongodb-memory-server";
 
-let mongo, app;
+let mongo, app, outbox;
 
 before(async () => {
   mongo = await MongoMemoryServer.create({ instance: { launchTimeout: 90000 } });
@@ -13,6 +13,7 @@ before(async () => {
   process.env.JWT_SECRET_KEY = "test-only-secret";
   const { createApp } = await import("../src/app.js");
   app = createApp();
+  ({ outbox } = await import("../src/utils/mailer.js"));
 });
 
 after(async () => {
@@ -25,9 +26,13 @@ async function signup(name) {
   const res = await agent
     .post("/api/auth/signup")
     .send({ username: name, email: `${name}@example.com`, password: "password123" });
-  assert.equal(res.status, 201, res.text);
+  assert.equal(res.status, 202, res.text);
+  const verified = await agent
+    .post("/api/auth/verify")
+    .send({ email: `${name}@example.com`, code: outbox.at(-1).code });
+  assert.equal(verified.status, 201, verified.text);
   const projects = await agent.get("/api/projects");
-  return { agent, user: res.body.user, project: projects.body.projects[0] };
+  return { agent, user: verified.body.user, project: projects.body.projects[0] };
 }
 
 test("auth never exposes password data and logout revokes the token", async () => {
@@ -64,6 +69,11 @@ test("roles, activity, comments and stats", async () => {
   const base = `/api/projects/${owner.project._id}`;
 
   await owner.agent.post(`${base}/members`).send({ email: viewer.user.email, role: "viewer" });
+  // An invite alone gives no access.
+  assert.equal((await viewer.agent.get(`${base}/tasks`)).status, 404);
+  const [invite] = (await viewer.agent.get("/api/invites")).body.invites;
+  assert.equal((await owner.agent.post(`/api/invites/${invite._id}/accept`)).status, 404);
+  assert.equal((await viewer.agent.post(`/api/invites/${invite._id}/accept`)).status, 204);
   assert.equal((await viewer.agent.post(`${base}/tasks`).send({ title: "x" })).status, 403);
 
   const { body } = await owner.agent
@@ -121,4 +131,18 @@ test("changing the password signs out old sessions", async () => {
 
   assert.equal((await agent.get("/api/auth/me")).status, 200);
   assert.equal((await request(app).get("/api/auth/me").set("Cookie", old)).status, 401);
+});
+
+test("no account exists until the emailed code is entered, and guesses are limited", async () => {
+  const email = "otp@example.com";
+  const agent = request.agent(app);
+  await agent.post("/api/auth/signup").send({ username: "otp user", email, password: "password123" });
+  const { code } = outbox.at(-1);
+  const wrong = code === "000000" ? "111111" : "000000";
+
+  assert.equal((await agent.post("/api/auth/login").send({ email, password: "password123" })).status, 401);
+  for (let i = 0; i < 5; i++) {
+    assert.equal((await agent.post("/api/auth/verify").send({ email, code: wrong })).status, 400);
+  }
+  assert.equal((await agent.post("/api/auth/verify").send({ email, code })).status, 400);
 });

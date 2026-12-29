@@ -5,7 +5,7 @@ import { z } from "zod";
 import User from "../models/user.model.js";
 import { config } from "../config/env.js";
 import { authenticate, clearSession, setSession } from "../middleware/auth.js";
-import { createProject } from "../services/project.service.js";
+import { createAccount, finishSignup, startSignup } from "../services/signup.service.js";
 import { asyncHandler, HttpError } from "../utils/http.js";
 
 const router = Router();
@@ -39,8 +39,28 @@ router.post(
     if (await User.exists({ email: data.email })) {
       throw new HttpError(409, "Email already registered");
     }
-    const user = await User.create({ ...data, password: await bcrypt.hash(data.password, 12) });
-    await createProject(user, { name: "My First Project" });
+    const account = { ...data, password: await bcrypt.hash(data.password, 12) };
+    if (config.verifyEmail) {
+      await startSignup(account);
+      return res.status(202).json({ verify: true });
+    }
+    const user = await createAccount(account);
+    setSession(res, user);
+    res.status(201).json({ user });
+  })
+);
+
+const verification = z.object({
+  email: z.string().trim().toLowerCase().pipe(z.email()),
+  code: z.string().trim().regex(/^\d{6}$/, "Enter the 6 digit code"),
+});
+
+router.post(
+  "/verify",
+  limiter,
+  asyncHandler(async (req, res) => {
+    const { email, code } = verification.parse(req.body);
+    const user = await finishSignup(email, code);
     setSession(res, user);
     res.status(201).json({ user });
   })

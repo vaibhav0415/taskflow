@@ -33,7 +33,10 @@ All routes start with `/api`. Everything except signup, login and health needs t
 | GET, POST | /projects | logged in |
 | PATCH | /projects/:id | admin |
 | DELETE | /projects/:id | owner |
-| POST, DELETE | /projects/:id/members[/:userId] | admin |
+| POST (invite), DELETE | /projects/:id/members[/:userId] | admin |
+| GET, DELETE | /projects/:id/invites[/:inviteId] | admin |
+| GET, POST accept, DELETE | /invites[/:inviteId] | the invited user |
+| POST | /auth/verify | public |
 | GET | /projects/:id/tasks, /tasks/stats | viewer |
 | POST | /projects/:id/tasks | member |
 | PATCH, DELETE | /projects/:id/tasks/:taskId | member |

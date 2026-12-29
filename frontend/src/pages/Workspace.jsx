@@ -6,6 +6,7 @@ import { parseQuickAdd } from "../utils/quickAdd.js";
 import { isDueToday, isOverdue, PRIORITIES } from "../utils/constants.js";
 import Board from "../components/Board.jsx";
 import Dashboard from "../components/Dashboard.jsx";
+import Invites from "../components/Invites.jsx";
 import Members from "../components/Members.jsx";
 import PasswordModal from "../components/PasswordModal.jsx";
 import TaskModal from "../components/TaskModal.jsx";
@@ -17,6 +18,7 @@ const fail = (error) => toast.error(errorMessage(error));
 export default function Workspace() {
   const { user, logout } = useAuth();
   const [projects, setProjects] = useState([]);
+  const [invites, setInvites] = useState([]);
   const [projectId, setProjectId] = useState("");
   const [tasks, setTasks] = useState([]);
   const [tab, setTab] = useState("board");
@@ -47,6 +49,10 @@ export default function Workspace() {
 
   // Also picks another project if the selected one is gone (deleted or access removed).
   const loadProjects = useCallback(() => {
+    api
+      .get("/invites")
+      .then(({ data }) => setInvites(data.invites))
+      .catch(fail);
     api
       .get("/projects")
       .then(({ data }) => {
@@ -85,6 +91,15 @@ export default function Workspace() {
       window.removeEventListener("focus", refresh);
     };
   }, [loadTasks, loadProjects]);
+
+  const answerInvite = async (id, accept) => {
+    try {
+      await (accept ? api.post(`/invites/${id}/accept`) : api.delete(`/invites/${id}`));
+    } catch (error) {
+      fail(error);
+    }
+    loadProjects();
+  };
 
   const createProject = async () => {
     const name = window.prompt("Project name")?.trim();
@@ -207,6 +222,7 @@ export default function Workspace() {
       </aside>
 
       <main className="min-w-0 flex-1 p-4 md:p-6">
+        <Invites invites={invites} onAnswer={answerInvite} />
         {!project ? (
           <p className="text-slate-500">Create a project to get started.</p>
         ) : (
