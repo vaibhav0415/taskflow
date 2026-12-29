@@ -6,6 +6,11 @@ export const STATUSES = [
   { id: "done", label: "Done", dot: "bg-emerald-500" },
 ];
 
+export const REPEATS = ["none", "daily", "weekly", "monthly"];
+
+export const isDueToday = (task) =>
+  task.status !== "done" && task.dueDate && new Date(task.dueDate).toDateString() === new Date().toDateString();
+
 export const PRIORITIES = ["low", "medium", "high", "urgent"];
 
 export const PRIORITY_STYLE = {

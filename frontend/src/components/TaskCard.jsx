@@ -25,6 +25,7 @@ export default function TaskCard({ task, members, onOpen, draggable }) {
             {new Date(task.dueDate).toLocaleDateString(undefined, { day: "numeric", month: "short" })}
           </span>
         )}
+        {task.repeat && task.repeat !== "none" && <span title={`Repeats ${task.repeat}`}>🔁</span>}
         {task.checklist.length > 0 && (
           <span className="text-slate-500">
             ✓ {done}/{task.checklist.length}

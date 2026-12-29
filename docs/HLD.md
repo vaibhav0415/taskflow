@@ -24,10 +24,10 @@ The browser only talks to one origin. The frontend host forwards `/api/*` to the
 ## Non-functional choices
 - **Security:** bcrypt (cost 12), httpOnly cookie, server-side logout, per-project authorisation, rate limit on auth, Helmet, Zod validation
 - **Scalability:** the API is stateless and can run many instances; queries are indexed by project and member
-- **Freshness:** the board reloads when the window regains focus
+- **Freshness:** the board polls every 15 seconds while visible
 
 ## Known limits
 - No real-time push; it needs a long-running host, not serverless
-- No email reminders or password reset
+- Reminders are in-app only; no email, so no forgotten-password reset
 - Rate limit counters are per instance
 - Task lists are not paginated; fine for hundreds of tasks per project

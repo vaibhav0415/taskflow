@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import toast from "react-hot-toast";
 import api, { errorMessage } from "../utils/api.js";
-import { PRIORITIES, STATUSES } from "../utils/constants.js";
+import { PRIORITIES, REPEATS, STATUSES } from "../utils/constants.js";
 
 // <input type="datetime-local"> wants local time without a timezone suffix.
 const toLocalInput = (iso) => {
@@ -16,6 +16,7 @@ export default function TaskModal({ projectId, task, members, canEdit, onClose, 
     description: task.description,
     status: task.status,
     priority: task.priority,
+    repeat: task.repeat ?? "none",
     assignee: task.assignee || "",
     labels: task.labels.join(", "),
     dueDate: toLocalInput(task.dueDate),
@@ -94,6 +95,11 @@ export default function TaskModal({ projectId, task, members, canEdit, onClose, 
               </select>
               <input className="field" type="datetime-local" aria-label="Due date" value={form.dueDate} onChange={set("dueDate")} />
             </div>
+            <select className="field" aria-label="Repeat" value={form.repeat} onChange={set("repeat")}>
+              {REPEATS.map((r) => (
+                <option key={r} value={r}>{r === "none" ? "Does not repeat" : `Repeats ${r}`}</option>
+              ))}
+            </select>
             <input className="field" placeholder="Labels, comma separated" value={form.labels} onChange={set("labels")} />
 
             <div>

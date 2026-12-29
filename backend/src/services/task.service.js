@@ -11,6 +11,35 @@ function assertAssignee(project, assignee) {
   }
 }
 
+export function nextDueDate(from, repeat) {
+  const next = new Date(from);
+  if (repeat === "daily") next.setUTCDate(next.getUTCDate() + 1);
+  if (repeat === "weekly") next.setUTCDate(next.getUTCDate() + 7);
+  if (repeat === "monthly") {
+    const day = next.getUTCDate();
+    next.setUTCMonth(next.getUTCMonth() + 1);
+    // 31 Jan + 1 month should be the end of February, not early March.
+    if (next.getUTCDate() !== day) next.setUTCDate(0);
+  }
+  return next;
+}
+
+async function scheduleNext(task, user) {
+  const next = await Task.create({
+    project: task.project,
+    title: task.title,
+    description: task.description,
+    priority: task.priority,
+    assignee: task.assignee,
+    labels: task.labels,
+    repeat: task.repeat,
+    dueDate: nextDueDate(task.dueDate ?? new Date(), task.repeat),
+    checklist: task.checklist.map(({ text }) => ({ text, done: false })),
+    createdBy: user._id,
+  });
+  await log(next, user, `created this ${task.repeat} repeat`);
+}
+
 // Always scoped by project, so an id from another project can never be touched.
 export async function findTask(project, taskId) {
   const task = await Task.findOne({ _id: taskId, project: project._id });
@@ -49,7 +78,10 @@ export async function updateTask(project, user, taskId, changes) {
   }
 
   task.set(changes);
+  const repeats = task.status === "done" && task.repeat !== "none" && !task.repeated;
+  if (repeats) task.repeated = true;
   await task.save();
+  if (repeats) await scheduleNext(task, user);
   await Promise.all(events.map((message) => log(task, user, message)));
   return task;
 }

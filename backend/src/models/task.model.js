@@ -2,6 +2,7 @@ import mongoose from "mongoose";
 
 export const STATUSES = ["backlog", "todo", "in_progress", "review", "done"];
 export const PRIORITIES = ["low", "medium", "high", "urgent"];
+export const REPEATS = ["none", "daily", "weekly", "monthly"];
 
 const { ObjectId } = mongoose.Schema.Types;
 
@@ -15,6 +16,9 @@ const taskSchema = new mongoose.Schema(
     assignee: { type: ObjectId, ref: "User", default: null },
     labels: [String],
     dueDate: { type: Date, default: null },
+    repeat: { type: String, enum: REPEATS, default: "none" },
+    // Set once the next occurrence exists, so reopening a task cannot duplicate it.
+    repeated: { type: Boolean, default: false },
     checklist: [{ text: { type: String, required: true }, done: { type: Boolean, default: false } }],
     order: { type: Number, default: () => Date.now() },
     completedAt: { type: Date, default: null },

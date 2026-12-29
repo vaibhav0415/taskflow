@@ -1,3 +1,4 @@
+# Full stack on one machine: http://localhost:8080
 services:
   mongo:
     image: mongo:8
@@ -5,6 +6,21 @@ services:
       - "127.0.0.1:27017:27017"
     volumes:
       - mongo-data:/data/db
+
+  api:
+    build: ./backend
+    environment:
+      MONGODB_URI: mongodb://mongo:27017/taskflow
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:-local-development-only}
+      # development: the session cookie must work over plain http on localhost
+      NODE_ENV: development
+    depends_on: [mongo]
+
+  web:
+    build: ./frontend
+    ports:
+      - "8080:80"
+    depends_on: [api]
 
 volumes:
   mongo-data:

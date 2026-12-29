@@ -85,3 +85,34 @@ test("roles, activity, comments and stats", async () => {
   await owner.agent.delete(`${base}/members/${viewer.user._id}`);
   assert.equal((await viewer.agent.get(`${base}/tasks`)).status, 404);
 });
+
+test("finishing a repeating task schedules exactly one next occurrence", async () => {
+  const { agent, project } = await signup("repeater");
+  const base = `/api/projects/${project._id}/tasks`;
+  const { body } = await agent
+    .post(base)
+    .send({ title: "Rent", repeat: "monthly", dueDate: "2026-01-31T10:00:00.000Z" });
+
+  for (const status of ["done", "todo", "done"]) {
+    await agent.patch(`${base}/${body.task._id}`).send({ status });
+  }
+
+  const tasks = (await agent.get(base)).body.tasks;
+  assert.equal(tasks.length, 2);
+  const next = tasks.find((t) => t._id !== body.task._id);
+  assert.equal(next.dueDate, "2026-02-28T10:00:00.000Z");
+});
+
+test("changing the password signs out old sessions", async () => {
+  const { agent, user } = await signup("changer");
+  const old = (await agent.post("/api/auth/login").send({ email: user.email, password: "password123" }))
+    .headers["set-cookie"][0].split(";")[0];
+
+  const wrong = await agent.post("/api/auth/password").send({ currentPassword: "nope", newPassword: "newpassword1" });
+  assert.equal(wrong.status, 400);
+  const ok = await agent.post("/api/auth/password").send({ currentPassword: "password123", newPassword: "newpassword1" });
+  assert.equal(ok.status, 204);
+
+  assert.equal((await agent.get("/api/auth/me")).status, 200);
+  assert.equal((await request(app).get("/api/auth/me").set("Cookie", old)).status, 401);
+});

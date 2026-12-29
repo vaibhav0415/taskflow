@@ -3,10 +3,11 @@ import toast from "react-hot-toast";
 import api, { errorMessage } from "../utils/api.js";
 import { useAuth } from "../context/auth.js";
 import { parseQuickAdd } from "../utils/quickAdd.js";
-import { PRIORITIES } from "../utils/constants.js";
+import { isDueToday, isOverdue, PRIORITIES } from "../utils/constants.js";
 import Board from "../components/Board.jsx";
 import Dashboard from "../components/Dashboard.jsx";
 import Members from "../components/Members.jsx";
+import PasswordModal from "../components/PasswordModal.jsx";
 import TaskModal from "../components/TaskModal.jsx";
 
 const TABS = ["board", "dashboard", "members"];
@@ -24,6 +25,8 @@ export default function Workspace() {
   const [search, setSearch] = useState("");
   const [priority, setPriority] = useState("");
   const [mine, setMine] = useState(false);
+  const [dueOnly, setDueOnly] = useState(false);
+  const [changingPassword, setChangingPassword] = useState(false);
 
   const project = projects.find((p) => p._id === projectId);
   const role = project?.members.find((m) => m.user._id === user._id)?.role;
@@ -32,6 +35,8 @@ export default function Workspace() {
   
   // Remembers the selected project so a slow response for another one is ignored.
   const activeId = useRef("");
+  // Bumped on every local change, so a refresh that started earlier cannot undo it.
+  const version = useRef(0);
 
   const selectProject = useCallback((id) => {
     activeId.current = id;
@@ -52,17 +57,24 @@ export default function Workspace() {
 
   const loadTasks = useCallback(() => {
     if (!projectId) return;
+    const startedAt = version.current;
     api
       .get(`/projects/${projectId}/tasks`)
-      .then(({ data }) => activeId.current === projectId && setTasks(data.tasks))
+      .then(({ data }) => {
+        if (activeId.current === projectId && version.current === startedAt) setTasks(data.tasks);
+      })
       .catch(fail);
   }, [projectId]);
 
-  // Refresh when the tab regains focus so teammates' changes show up.
+  // Poll while visible (and on focus) so teammates' changes show up.
   useEffect(() => {
     loadTasks();
+    const timer = setInterval(() => document.visibilityState === "visible" && loadTasks(), 15000);
     window.addEventListener("focus", loadTasks);
-    return () => window.removeEventListener("focus", loadTasks);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener("focus", loadTasks);
+    };
   }, [loadTasks]);
 
   const createProject = async () => {
@@ -83,6 +95,7 @@ export default function Workspace() {
     if (!fields.title) return toast.error("Task needs a title");
     try {
       const { data } = await api.post(`/projects/${projectId}/tasks`, fields);
+      version.current += 1;
       setTasks((current) => [...current, data.task]);
       setQuick("");
     } catch (error) {
@@ -91,9 +104,13 @@ export default function Workspace() {
   };
 
   const updateTask = async (id, changes) => {
+    version.current += 1;
     try {
       const { data } = await api.patch(`/projects/${projectId}/tasks/${id}`, changes);
+      version.current += 1;
       setTasks((current) => current.map((t) => (t._id === id ? data.task : t)));
+      // Finishing a repeating task creates the next one on the server.
+      if (changes.status === "done" && data.task.repeat !== "none") loadTasks();
       return true;
     } catch (error) {
       fail(error);
@@ -110,6 +127,7 @@ export default function Workspace() {
   const deleteTask = async (id) => {
     try {
       await api.delete(`/projects/${projectId}/tasks/${id}`);
+      version.current += 1;
       setTasks((current) => current.filter((t) => t._id !== id));
       setOpenId(null);
     } catch (error) {
@@ -122,10 +140,13 @@ export default function Workspace() {
     (t) =>
       (!term || [t.title, t.description, ...t.labels].join(" ").toLowerCase().includes(term)) &&
       (!priority || t.priority === priority) &&
-      (!mine || t.assignee === user._id)
+      (!mine || t.assignee === user._id) &&
+      (!dueOnly || isOverdue(t) || isDueToday(t))
   );
   const open = tasks.find((t) => t._id === openId);
   const doneCount = tasks.filter((t) => t.status === "done").length;
+  const overdue = tasks.filter(isOverdue).length;
+  const dueToday = tasks.filter((t) => isDueToday(t) && !isOverdue(t)).length;
   const progress = tasks.length ? Math.round((doneCount / tasks.length) * 100) : 0;
 
   return (
@@ -158,8 +179,16 @@ export default function Workspace() {
             {user.username[0]}
           </span>
           <span className="min-w-0 flex-1 truncate text-white">{user.username}</span>
-          <button onClick={logout} className="text-slate-400 hover:text-white">Log out</button>
         </div>
+        <button onClick={() => setChangingPassword(true)} className="rounded-lg px-2 py-1 text-left text-sm text-slate-400 hover:bg-slate-800 hover:text-white">
+          Change password
+        </button>
+        <button onClick={logout} className="flex items-center justify-center gap-2 rounded-lg border border-slate-700 px-3 py-2 text-sm font-medium text-slate-200 hover:border-red-500 hover:bg-red-500/10 hover:text-red-300">
+          <svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" />
+          </svg>
+          Log out
+        </button>
       </aside>
 
       <main className="min-w-0 flex-1 p-4 md:p-6">
@@ -186,6 +215,14 @@ export default function Workspace() {
 
             {tab === "board" && (
               <>
+                {(overdue > 0 || dueToday > 0 || dueOnly) && (
+                  <button
+                    onClick={() => setDueOnly(!dueOnly)}
+                    className="mb-3 w-full rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-left text-sm text-amber-900"
+                  >
+                    ⏰ {overdue} overdue, {dueToday} due today · {dueOnly ? "show all tasks" : "show only these"}
+                  </button>
+                )}
                 {canEdit && (
                   <form onSubmit={createTask} className="mb-3 flex gap-2">
                     <input
@@ -228,6 +265,8 @@ export default function Workspace() {
           </>
         )}
       </main>
+
+      {changingPassword && <PasswordModal onClose={() => setChangingPassword(false)} />}
 
       {open && (
         <TaskModal

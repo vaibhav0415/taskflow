@@ -32,13 +32,22 @@ export default function Board({ tasks, members, canEdit, onMove, onOpen }) {
                 </p>
               )}
               {column.map((task) => (
-                <TaskCard
-                  key={task._id}
-                  task={task}
-                  members={members}
-                  onOpen={onOpen}
-                  draggable={canEdit}
-                />
+                <div key={task._id}>
+                  <TaskCard task={task} members={members} onOpen={onOpen} draggable={canEdit} />
+                  {/* Touch screens have no HTML drag and drop. */}
+                  {canEdit && (
+                    <select
+                      className="field mt-1 md:hidden"
+                      aria-label={`Move ${task.title}`}
+                      value={task.status}
+                      onChange={(e) => onMove(task._id, { status: e.target.value, order: Date.now() })}
+                    >
+                      {STATUSES.map((s) => (
+                        <option key={s.id} value={s.id}>{s.label}</option>
+                      ))}
+                    </select>
+                  )}
+                </div>
               ))}
             </div>
           </section>

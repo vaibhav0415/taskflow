@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { z } from "zod";
 import { requireRole } from "../middleware/project.js";
-import { PRIORITIES, STATUSES } from "../models/task.model.js";
+import { PRIORITIES, REPEATS, STATUSES } from "../models/task.model.js";
 import * as tasks from "../services/task.service.js";
 import { asyncHandler } from "../utils/http.js";
 
@@ -13,6 +13,7 @@ const fields = {
   description: z.string().max(5000),
   status: z.enum(STATUSES),
   priority: z.enum(PRIORITIES),
+  repeat: z.enum(REPEATS),
   assignee: z.string().regex(/^[a-f\d]{24}$/i).nullable(),
   labels: z.array(z.string().trim().min(1).max(30)).max(10),
   dueDate: z.coerce.date().nullable(),

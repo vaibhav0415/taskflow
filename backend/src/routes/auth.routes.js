@@ -55,6 +55,30 @@ router.post(
   })
 );
 
+const passwordChange = z.object({
+  currentPassword: z.string().min(1).max(72),
+  newPassword: z.string().min(8).max(72),
+});
+
+router.post(
+  "/password",
+  limiter,
+  authenticate,
+  asyncHandler(async (req, res) => {
+    const { currentPassword, newPassword } = passwordChange.parse(req.body);
+    const user = await User.findById(req.user._id).select("+password");
+    // 400, not 401: the session is fine, only the typed password is wrong.
+    if (!(await bcrypt.compare(currentPassword, user.password))) {
+      throw new HttpError(400, "Current password is wrong");
+    }
+    user.password = await bcrypt.hash(newPassword, 12);
+    user.tokenVersion += 1; // signs out every other device
+    await user.save();
+    setSession(res, user);
+    res.status(204).end();
+  })
+);
+
 router.get("/me", authenticate, (req, res) => res.json({ user: req.user }));
 
 router.post(
