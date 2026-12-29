@@ -101,6 +101,12 @@ export default function Workspace() {
     }
   };
 
+  // Move the card immediately, save in the background, reload if the save fails.
+  const moveTask = async (id, changes) => {
+    setTasks((current) => current.map((t) => (t._id === id ? { ...t, ...changes } : t)));
+    if (!(await updateTask(id, changes))) loadTasks();
+  };
+
   const deleteTask = async (id) => {
     try {
       await api.delete(`/projects/${projectId}/tasks/${id}`);
@@ -205,7 +211,7 @@ export default function Workspace() {
                     Assigned to me
                   </label>
                 </div>
-                <Board tasks={visible} members={project.members} canEdit={canEdit} onMove={updateTask} onOpen={setOpenId} />
+                <Board tasks={visible} members={project.members} canEdit={canEdit} onMove={moveTask} onOpen={setOpenId} />
               </>
             )}
             {tab === "dashboard" && <Dashboard key={projectId} projectId={projectId} tasks={tasks} />}

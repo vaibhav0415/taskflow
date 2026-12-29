@@ -12,7 +12,7 @@ export default function Board({ tasks, members, canEdit, onMove, onOpen }) {
   return (
     <div className="flex items-stretch gap-3 overflow-x-auto pb-2">
       {STATUSES.map((status) => {
-        const column = tasks.filter((t) => t.status === status.id);
+        const column = tasks.filter((t) => t.status === status.id).sort((a, b) => a.order - b.order);
         return (
           <section
             key={status.id}
